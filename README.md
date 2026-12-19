@@ -1,6 +1,6 @@
 # Measuring the Carbon Cost of AI-Assisted Software Development
 
-Repository: https://github.com/hmarslan234-collab/Measuring-Carbon-Cost-of-AI-assisted-Software-Development
+Repository: https://github.com/hmarslan234-collab/Measuring-Carbon-Cost-of-AI-assisted-Software-Development_2
 
 Replication package for the manuscript *"Measuring the Carbon Cost of AI-Assisted Software Development: An Empirical Study of LLM Code Generation Tools"*.
 
