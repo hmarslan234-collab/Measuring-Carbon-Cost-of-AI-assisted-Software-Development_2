@@ -27,6 +27,14 @@ All main results use net energy (NVML counter minus idle power times duration). 
 - The best HumanEval+ chain is the same under both conventions. The ordering rule is optimal in 11 of 15 subsets under both, with gross regret of at most 5.3%.
 - Failures of different models are positively correlated (phi 0.32 to 0.49 on HumanEval+, 0.55 to 0.71 on MBPP+), so escalation recovers fewer tasks than independence would suggest.
 
+## Stopping-oracle check (weaker tests)
+The stopping oracle in the main results is the full EvalPlus suite (base plus extended tests). `code/oracle_check_colab.py` re-scored all 1,906 saved answers with the base and extended results kept separate (`data/oracle_check.csv`), and `code/oracle_analysis.py` replays retries and every ordered cascade with a stopping rule that accepts an answer once it passes the base tests (an answer counts as solved only if it also passes the extended tests). Conclusions:
+- Re-scoring reproduces the logged outcome for 1,890 of 1,906 attempts (99.2%); 14 of the 16 differences are answers that failed in the original run and pass now (nine on `HumanEval/15`).
+- Base tests alone accept wrong answers: 4.9% to 7.2% of base-passing first attempts fail the extended tests on HumanEval+, and 13.9% to 18.9% on MBPP+.
+- The saving over retrying the 3B model holds: -34% (full suite) and -36% (base tests only) net on HumanEval+; -49% and -48% on MBPP+; gross savings 19% (both rules) and 38% / 35%.
+- The cost is correctness: the best chains solve 140 instead of 145 tasks on HumanEval+ and 98 instead of 105 on MBPP+. The best chain itself changes under the base rule.
+Outputs: `results/oracle/oracle_rescored_policies.csv` (single, three-attempt and every chain, per benchmark and rule, with net and gross energy and solved counts) and `results/oracle/oracle_false_accepts.csv`.
+
 ## Layout
 ```
 code/exp.py                       driver: prompts, HumanEval+ scoring (EvalPlus), policies, NVML energy measurement
@@ -41,12 +49,15 @@ code/idle_sensitivity.py          robustness of conclusions to idle-power error
 code/optimal_cascade.py           exhaustive search, Pareto frontier, ordering-rule check, cross-validated design, carbon placement scenarios
 code/gross_energy_analysis.py     net versus gross energy, pairwise and chain verdicts, failure dependence (CPU only)
 code/oracle_check_colab.py        re-scores saved answers with base tests and extended tests separately (Colab cell, CPU only)
+code/oracle_analysis.py           replays retries and cascades under a full-suite versus base-tests-only stopping rule (CPU only)
 code/cascade_analysis.py          cascade vs 3B alone / with retries (HumanEval+)
 code/repair_identical_check.py    share of repair attempts that returned unchanged code
 code/make_figures.py              pipeline schematic and earlier figures
 code/make_figures_journal.py      journal figures (JPP by policy, break-even map, energy-accuracy frontier)
 data/                             raw logs (see below)
 results/paper_numbers_journal.json   aggregate numbers behind the tables and figures
+results/gross/                    output of gross_energy_analysis.py
+results/oracle/                   output of oracle_analysis.py
 figures/, figures/journal/        figures (PNG and PDF)
 notebooks/reproduce_on_colab.ipynb   Colab notebook
 ```
@@ -59,7 +70,7 @@ notebooks/reproduce_on_colab.ipynb   Colab notebook
 | `results_v3.csv.text.jsonl`, `results_mbpp.csv.text.jsonl` | the generated answer for every row (`model, precision, task_id, policy, attempt, passed, text`) |
 | `results_idle.csv` | idle power windows: `model, session, phase, window, watts, temp_c, sm_mhz, pstate` |
 | `results_noise.csv` | repeatability study (four greedy repeats of 30 HumanEval+ tasks) |
-| `oracle_check.csv` | output of `code/oracle_check_colab.py` (base-test and extended-test result per saved answer), when produced |
+| `oracle_check.csv` | output of `code/oracle_check_colab.py`: `benchmark, model, precision, task_id, policy, attempt, logged_passed, base_pass, plus_pass` for each saved answer (first attempts, and resamples where the first attempt failed) |
 
 `policy` is `first`, `resample` or `repair`. `energy_j` is net of idle power; gross energy is `energy_j` plus idle power times `seconds`.
 
@@ -76,6 +87,7 @@ python code/idle_sensitivity.py data/results_v3.csv                 # robustness
 python code/optimal_cascade.py data/results_v3.csv                  # Pareto frontier, ordering rule, cross-validated design
 python code/optimal_cascade.py data/results_mbpp.csv
 python code/gross_energy_analysis.py data/results_v3.csv data/results_mbpp.csv data/results_idle.csv results/gross
+python code/oracle_analysis.py data/results_v3.csv data/results_mbpp.csv data/results_idle.csv data/oracle_check.csv results/oracle
 python code/make_figures_journal.py
 ```
 The analysis scripts need only the logs in `data/` and a CPU. Runs are resumable. On free Colab, copy the scripts to Google Drive once and use `drive.flush_and_unmount()` before disconnecting, so the last rows are written.
@@ -83,7 +95,7 @@ The analysis scripts need only the logs in `data/` and a CPU. Runs are resumable
 ## Method notes
 - **Energy**: NVML cumulative GPU energy counter around the generation call, minus idle power (measured for 20 s after loading the model) times the request duration. CPU and memory energy are not measured. Net energy of an attempt changes by minus delta times duration if the true idle power differs by delta watts; `idle_sensitivity.py` quantifies the effect and `gross_energy_analysis.py` gives the opposite convention, in which idle power is charged in full.
 - **Benchmarks**: HumanEval+ and MBPP+ (EvalPlus), correct only if base and extended tests pass. `HumanEval/32` and `Mbpp/255` are excluded because their own reference solutions fail the scorer.
-- **Stopping oracle**: cascades and retries stop as soon as an attempt passes the full EvalPlus suite. A developer would not have the extended tests, so the solved shares are upper bounds. `code/oracle_check_colab.py` records the base-test and extended-test results separately for every saved answer, so that a base-tests-only oracle can be evaluated and the share of wrongly accepted answers counted.
+- **Stopping oracle**: the main results stop as soon as an attempt passes the full EvalPlus suite. A developer would usually own only tests like the base ones, so the section above replays the policies with a base-tests-only rule; the solved shares in the main tables are upper bounds on what a weaker oracle delivers.
 - **Prompt**: standard EvalPlus instruction; the assistant turn is pre-filled with a code fence and stops at the closing fence.
 - **Policies**: attempt 1 greedy. *Resample*: up to two sampled attempts (T=0.6, top-p=0.95, one seed per task). *Repair*: up to two greedy attempts after the failed code and the first failing base test (input and expected output) are shown. *Cascade*: computed offline from single-shot logs of the models.
 - **Output limit**: HumanEval+ ran first with 384 tokens; attempts of tasks that reached it were re-run with 768 (decoding is seeded, so other tasks are identical). `run_model.py` defaults to 768.
@@ -91,10 +103,13 @@ The analysis scripts need only the logs in `data/` and a CPU. Runs are resumable
 - **Carbon**: emissions = energy x PUE x grid intensity. The paper uses 458 gCO2e/kWh (Ember, Global Electricity Review 2026, global average 2025) and PUE 1.09 (Google, 2025 fleet-wide average); EU 170 and India 695 gCO2/kWh (IEA, Electricity 2026) are used for sensitivity.
 
 ## Limitations
-Models up to 3B parameters from two families, two Python benchmarks of short functions, a 150-task MBPP+ subset without DeepSeek-Coder, one shared cloud GPU, GPU-only energy, a single resampling seed, minimal repair feedback, an idle-power convention that decides some verdicts (see above), and cascades that assume a test oracle. See the manuscript's threats-to-validity section.
+Models up to 3B parameters from two families, two Python benchmarks of short functions, a 150-task MBPP+ subset without DeepSeek-Coder, one shared cloud GPU, GPU-only energy, a single resampling seed, minimal repair feedback, an idle-power convention that decides some verdicts (see above), cascades that assume a test oracle (checked with a weaker one, see above), and idle power for DeepSeek-Coder-1.3B that is assumed, not measured. See the manuscript's threats-to-validity section.
 
 ## AI assistance
 An AI assistant (Claude, Anthropic) helped design the protocol and write and revise the code and the manuscript; the authors reviewed the output and re-ran and verified the code and results. See the manuscript's declaration of generative AI use.
+
+## Archive
+A tagged release of this repository is archived on Zenodo (DOI to be added after the release is created); cite that DOI for the data and code.
 
 ## License
 MIT (see `LICENSE`). Set the copyright line to: `Copyright (c) 2026 Hafiz Arslan Ramzan, Sadia Ramzan, Shokhjakhon Abdufattokhov`.
