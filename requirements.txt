@@ -1,0 +1,11 @@
+# Unpinned on purpose; run `pip freeze | grep -iE "torch|transformers|accelerate|pynvml|evalplus|bitsandbytes|pandas|numpy|matplotlib" > requirements-lock.txt`
+# in your Colab session and commit the lock file for exact reproducibility.
+torch
+transformers
+accelerate
+pynvml
+evalplus
+bitsandbytes
+pandas
+numpy
+matplotlib

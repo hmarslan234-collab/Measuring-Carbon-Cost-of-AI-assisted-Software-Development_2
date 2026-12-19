@@ -1,0 +1,21 @@
+{
+  "_note": "Aggregate numbers used in the paper (163 HumanEval+ tasks, two models). Derived from data/results_v3.csv with code/analyze_v3.py and code/cascade_analysis.py.",
+  "tasks": 163,
+  "pass1_pct": {"1.5B": 67.5, "3B": 80.4},
+  "energy_per_attempt_J": {"1.5B": 235, "3B": 340},
+  "tokens_per_attempt": {"1.5B": 197, "3B": 221},
+  "jpp": {"1.5B": {"single": 349, "resample": 511, "repair": 631}, "3B": {"single": 424, "resample": 568, "repair": 633}},
+  "jpp_single_ci95": {"1.5B": [301, 405], "3B": [376, 480]},
+  "extra_solved": {"1.5B": {"resample": 14, "repair": 0}, "3B": {"resample": 9, "repair": 0}},
+  "extra_energy_J": {"1.5B": {"resample": 25041, "repair": 31043}, "3B": {"resample": 23990, "repair": 27417}},
+  "retry_tax_J": {"1.5B": {"resample": 1789}, "3B": {"resample": 2666}},
+  "repair_identical_to_first_pct": {"1.5B": 68, "3B": 51},
+  "solved_share": {"1.5B": {"single": 67.5, "bound": 96.6, "observed": 76.1}, "3B": {"single": 80.4, "bound": 99.2, "observed": 85.9}},
+  "cascade": {"solved": 139, "energy_J": 58407, "jpp": 420, "escalated": 53,
+              "vs_3B_single": {"solved": 131, "energy_J": 55498, "jpp": 424, "dJPP": -3.5, "dJPP_ci95": [-44.5, 41.1]},
+              "vs_3B_resample": {"solved": 140, "energy_J": 79487, "jpp": 568, "dEnergy_J": -21080, "dEnergy_ci95": [-29139, -13265], "dEnergy_pct": -26.5, "dEnergy_pct_ci95": [-33.1, -18.5], "dSolved": -1, "dSolved_ci95": [-5, 3]},
+              "energy_per_extra_solution_vs_3B_single_J": 364, "energy_per_extra_solution_ci95": [-255, 1562]},
+  "frontier": {"1.5B": {"single": [38.37, 67.5], "resample": [63.41, 76.1], "repair": [69.41, 67.5]},
+               "3B": {"single": [55.50, 80.4], "resample": [79.49, 85.9], "repair": [82.91, 80.4]},
+               "cascade": [58.41, 85.3]}
+}
