@@ -105,11 +105,8 @@ The analysis scripts need only the logs in `data/` and a CPU. Runs are resumable
 ## Limitations
 Models up to 3B parameters from two families, two Python benchmarks of short functions, a 150-task MBPP+ subset without DeepSeek-Coder, one shared cloud GPU, GPU-only energy, a single resampling seed, minimal repair feedback, an idle-power convention that decides some verdicts (see above), cascades that assume a test oracle (checked with a weaker one, see above), and idle power for DeepSeek-Coder-1.3B that is assumed, not measured. See the manuscript's threats-to-validity section.
 
-## AI assistance
-An AI assistant (Claude, Anthropic) helped design the protocol and write and revise the code and the manuscript; the authors reviewed the output and re-ran and verified the code and results. See the manuscript's declaration of generative AI use.
-
 ## Archive
-A tagged release of this repository is archived on Zenodo (DOI to be added after the release is created); cite that DOI for the data and code.
+This repository is archived on Zenodo (release v1.0): [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25413162.svg)](https://doi.org/10.5281/zenodo.25413162). Cite this DOI for the data and code.
 
 ## License
 MIT (see `LICENSE`). Set the copyright line to: `Copyright (c) 2026 Hafiz Arslan Ramzan, Sadia Ramzan, Shokhjakhon Abdufattokhov`.
